@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import type {
   AppSettings,
   AudioDeviceInfo,
@@ -74,6 +76,19 @@ export function AppSettingsView({
   onDone: () => void;
   onOpenLogs: () => void;
 }) {
+  const [autostart, setAutostart] = useState(false);
+
+  useEffect(() => {
+    invoke<boolean>("get_autostart")
+      .then(setAutostart)
+      .catch(() => {});
+  }, []);
+
+  const toggleAutostart = async (enabled: boolean) => {
+    await invoke("set_autostart", { enabled });
+    setAutostart(enabled);
+  };
+
   const renderKbdKeys = (keys: string[]) =>
     sortKeys(keys).map((key, i) => (
       <kbd key={i} className="shortcut-kbd">
@@ -319,6 +334,22 @@ export function AppSettingsView({
                   copyToClipboard: e.target.checked,
                 })
               }
+            />
+            <span className="toggle-slider" />
+          </label>
+        </SettingsItem>
+      </SettingsGroup>
+
+      <SettingsGroup title="Startup">
+        <SettingsItem
+          label="Launch at login"
+          description="Start with your session and stay in the tray"
+        >
+          <label className="toggle-switch" title="Launch at login">
+            <input
+              type="checkbox"
+              checked={autostart}
+              onChange={(e) => void toggleAutostart(e.target.checked)}
             />
             <span className="toggle-slider" />
           </label>
