@@ -266,9 +266,10 @@ async fn list_live_models(
 #[tauri::command]
 async fn test_gladia_connection(
     api_key: String,
+    api_base_url: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<bool, String> {
-    let api_base_url = config::api_base_url()?;
+    let api_base_url = config::api_base_url_or_configured(api_base_url.as_deref())?;
     let gladia = state.gladia.lock().await;
     gladia
         .test_connection(&api_key, &api_base_url)
@@ -325,6 +326,8 @@ mod external_url_tests {
             "https://eu.docs.gladia.io/features/custom-vocabulary",
             "https://app.gladia.io/transcriptions/live/session-id?source=gladiaflow",
             "https://eu1.app.gladia.io/transcriptions/session-id",
+            "https://eu.app.gladia.io/api-keys",
+            "https://us.app.gladia.io/api-keys",
             "https://nested.internal.gladia.io/path",
         ] {
             assert!(validate_external_url(url).is_ok(), "should allow {url}");

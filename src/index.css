@@ -2272,3 +2272,44 @@ select.form-input {
 .onboarding-developer-spoiler .form-input:focus {
   background: var(--bg-elevated);
 }
+
+.region-choice {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--bg-tertiary);
+}
+
+.region-choice-option {
+  padding: var(--space-1) var(--space-3);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-12);
+  cursor: pointer;
+  transition:
+    background var(--duration-160) var(--ease-out),
+    color var(--duration-160) var(--ease-out);
+}
+
+.region-choice-option:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.region-choice-option[aria-checked="true"] {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.region-choice-option:disabled {
+  cursor: not-allowed;
+}
+
+.region-choice-option:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}

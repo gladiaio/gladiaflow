@@ -144,8 +144,11 @@ fn save_entry_conn(
 /// Gladia dashboard page of a live session, from the API base URL it was
 /// created on:
 /// - global API (`api.gladia.io`, or unknown for old entries) → app.gladia.io;
-/// - Enterprise host (`<instance>.api.gladia.io`, where the instance is a
-///   region, a client name…) → `<instance>.app.gladia.io`;
+/// - Gladia Connect or Enterprise host (`<instance>.api.gladia.io`, where the
+///   instance is a region such as `eu` or `us`, a client name…) →
+///   `<instance>.app.gladia.io/transcriptions/<id>`, which the Connect console
+///   redirects to that session in the last workspace (`/sessions/<id>` has no
+///   such redirect);
 /// - any other host (local or self-hosted API) has no dashboard → `None`.
 pub fn dashboard_url(api_base_url: Option<&str>, session_id: &str) -> Option<String> {
     let Some(api_base_url) = api_base_url else {
@@ -417,6 +420,14 @@ mod tests {
             (
                 Some("https://eu1.api.gladia.io"),
                 Some(format!("https://eu1.app.gladia.io/transcriptions/{id}")),
+            ),
+            (
+                Some("https://eu.api.gladia.io"),
+                Some(format!("https://eu.app.gladia.io/transcriptions/{id}")),
+            ),
+            (
+                Some("https://us.api.gladia.io"),
+                Some(format!("https://us.app.gladia.io/transcriptions/{id}")),
             ),
             (
                 Some("https://acme-corp.api.gladia.io/"),
