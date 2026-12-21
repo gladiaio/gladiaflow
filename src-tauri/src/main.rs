@@ -323,7 +323,7 @@ mod external_url_tests {
         for url in [
             "https://gladia.io/",
             "https://app.gladia.io/apikeys",
-            "https://docs.gladia.io/chapters/audio-intelligence/custom-vocabulary",
+            "https://eu.docs.gladia.io/features/custom-vocabulary",
             "https://app.gladia.io/transcriptions/live/session-id?source=gladiaflow",
             "https://eu1.app.gladia.io/transcriptions/session-id",
             "https://eu.app.gladia.io/api-keys",

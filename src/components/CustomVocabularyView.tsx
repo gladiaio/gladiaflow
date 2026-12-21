@@ -7,11 +7,17 @@ import {
   importVocabularyFromFile,
   mergeVocabulary,
 } from "../lib/customVocabulary";
-import { clampPage } from "../lib/vocabularyEditor";
+import {
+  INTENSITY_SLIDER_STEP,
+  applyIntensityToAll,
+  clampPage,
+  getGlobalIntensitySliderValue,
+  getIntensityGuidance,
+  getSharedIntensity,
+} from "../lib/vocabularyEditor";
 import { VocabularyEditorDialog } from "./VocabularyEditorDialog";
 
-const DOCS_URL =
-  "https://docs.gladia.io/chapters/audio-intelligence/custom-vocabulary";
+const DOCS_URL = "https://eu.docs.gladia.io/features/custom-vocabulary";
 const VOCABULARY_PAGE_SIZE = 5;
 
 type EditorState = {
@@ -89,6 +95,16 @@ export function CustomVocabularyView({
     closeEditor();
   };
 
+  const handleGlobalIntensityChange = (intensity: number) => {
+    setSettings((current) => ({
+      ...current,
+      customVocabulary: applyIntensityToAll(
+        current.customVocabulary,
+        intensity,
+      ),
+    }));
+  };
+
   const handleImport = async () => {
     const entries = await importVocabularyFromFile();
     if (!entries || entries.length === 0) return;
@@ -155,6 +171,13 @@ export function CustomVocabularyView({
           </button>
         </div>
       </div>
+
+      {vocabularyLength > 0 && (
+        <GlobalIntensityControl
+          entries={settings.customVocabulary}
+          onChange={handleGlobalIntensityChange}
+        />
+      )}
 
       <div className="vocab-summary-list">
         <div className="vocab-summary-header" aria-hidden="true">
@@ -257,6 +280,47 @@ export function CustomVocabularyView({
           onClose={closeEditor}
         />
       )}
+    </div>
+  );
+}
+
+function GlobalIntensityControl({
+  entries,
+  onChange,
+}: {
+  entries: CustomVocabEntry[];
+  onChange: (intensity: number) => void;
+}) {
+  const sharedIntensity = getSharedIntensity(entries);
+  const sliderValue = getGlobalIntensitySliderValue(entries);
+  const guidance = getIntensityGuidance(sliderValue);
+  const badgeTone = sharedIntensity === null ? "neutral" : guidance.tone;
+  const badgeText =
+    sharedIntensity === null
+      ? "Mixed"
+      : `${sharedIntensity.toFixed(2)} · ${guidance.label}`;
+
+  return (
+    <div
+      className="vocab-global-intensity"
+      title="Sets the same intensity on every term. Recommended: 0.4–0.6."
+    >
+      <span>Intensity for all terms</span>
+      <input
+        type="range"
+        className="vocab-intensity-slider"
+        min={0}
+        max={1}
+        step={INTENSITY_SLIDER_STEP}
+        value={sliderValue}
+        onChange={(event) => onChange(Number.parseFloat(event.target.value))}
+        aria-label="Intensity for all vocabulary terms"
+      />
+      <span
+        className={`vocab-intensity-badge vocab-intensity-badge--${badgeTone}`}
+      >
+        {badgeText}
+      </span>
     </div>
   );
 }

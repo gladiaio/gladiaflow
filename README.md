@@ -18,7 +18,7 @@
   </p>
 </div>
 
-GladiaFlow is an open-source desktop app that turns speech into text wherever you type. Hold a hotkey, speak, and the app streams your microphone to the [Gladia Live Transcription API](https://docs.gladia.io/), cleans the result, and pastes it into the focused application.
+GladiaFlow is an open-source desktop app that turns speech into text wherever you type. Hold a hotkey, speak, and the app streams your microphone to the [Gladia Live Transcription API](https://eu.docs.gladia.io/introduction/), cleans the result, and pastes it into the focused application.
 
 > [!NOTE]
 >

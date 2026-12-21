@@ -363,6 +363,22 @@ textarea {
   font-size: inherit;
 }
 
+.vocab-global-intensity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 640px;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-12);
+  color: var(--text-secondary);
+}
+
+.vocab-global-intensity .vocab-intensity-slider {
+  margin-top: 0;
+}
+
 .vocab-summary-list {
   width: 100%;
   max-width: 640px;
