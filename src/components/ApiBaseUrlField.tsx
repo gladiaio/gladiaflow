@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ApiBaseUrlSettings } from "../types";
+import { findConnectRegion } from "../lib/connect";
 import { SettingsItem } from "./SettingsList";
 
 export function ApiBaseUrlField({
@@ -32,13 +33,18 @@ export function ApiBaseUrlField({
   };
 
   const isDirty = urlDraft.trim() !== savedUrl;
+  const connectRegion = findConnectRegion(savedUrl);
 
   return (
     <SettingsItem
       label="Gladia API URL"
       htmlFor="api-base-url"
       description={
-        savedUrl ? "Custom endpoint in use" : "Leave empty for production"
+        connectRegion
+          ? `Gladia Connect, ${connectRegion.label}`
+          : savedUrl
+            ? "Custom endpoint in use"
+            : "Leave empty for production"
       }
       error={error}
       wide
@@ -65,7 +71,7 @@ export function ApiBaseUrlField({
         autoComplete="off"
         spellCheck={false}
       />
-      {isDirty || !savedUrl ? (
+      {isDirty || !savedUrl || connectRegion ? (
         <button
           type="button"
           className="btn btn-primary btn-sm"
