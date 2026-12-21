@@ -735,7 +735,12 @@ pub async fn get_live_model() -> Result<Option<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    /// Tests run in parallel and the clock can return the same value to two
+    /// of them: the counter keeps each test's directory its own.
+    static NEXT_TEST_DIR: AtomicU64 = AtomicU64::new(0);
 
     struct TestConfigDir(PathBuf);
 
@@ -746,8 +751,9 @@ mod tests {
                 .unwrap()
                 .as_nanos();
             let path = std::env::temp_dir().join(format!(
-                "gladiaflow-config-test-{}-{unique}",
-                std::process::id()
+                "gladiaflow-config-test-{}-{unique}-{}",
+                std::process::id(),
+                NEXT_TEST_DIR.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir_all(&path).unwrap();
             Self(path)
