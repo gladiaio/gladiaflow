@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/schema.json",
   "productName": "GladiaFlow",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "identifier": "io.gladia.gladiaflow",
   "build": {
     "beforeDevCommand": "npm run dev",
