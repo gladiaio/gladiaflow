@@ -326,8 +326,8 @@ mod external_url_tests {
             "https://docs.gladia.io/chapters/audio-intelligence/custom-vocabulary",
             "https://app.gladia.io/transcriptions/live/session-id?source=gladiaflow",
             "https://eu1.app.gladia.io/transcriptions/session-id",
-            "https://eu.app.gladia.io/signup",
-            "https://us.app.gladia.io/signup",
+            "https://eu.app.gladia.io/api-keys",
+            "https://us.app.gladia.io/api-keys",
             "https://nested.internal.gladia.io/path",
         ] {
             assert!(validate_external_url(url).is_ok(), "should allow {url}");

@@ -16,12 +16,12 @@ describe("Gladia Connect regions", () => {
   it("maps each region to its API address and sign-up page", () => {
     expect(getConnectRegion("eu")).toMatchObject({
       apiBaseUrl: "https://eu.api.gladia.io",
-      signupUrl: "https://eu.app.gladia.io/signup",
+      apiKeysUrl: "https://eu.app.gladia.io/api-keys",
     });
     expect(getConnectRegion("us")).toMatchObject({
       label: "United States",
       apiBaseUrl: "https://us.api.gladia.io",
-      signupUrl: "https://us.app.gladia.io/signup",
+      apiKeysUrl: "https://us.app.gladia.io/api-keys",
     });
   });
 

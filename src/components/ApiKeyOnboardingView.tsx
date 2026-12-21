@@ -81,7 +81,7 @@ export function ApiKeyOnboardingView({
               className="btn btn-ghost"
               onClick={() =>
                 void invoke("open_external_url", {
-                  url: getConnectRegion(regionId).signupUrl,
+                  url: getConnectRegion(regionId).apiKeysUrl,
                 })
               }
             >

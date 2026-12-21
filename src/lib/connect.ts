@@ -6,8 +6,8 @@ export interface ConnectRegion {
   id: ConnectRegionId;
   label: string;
   apiBaseUrl: string;
-  /** API keys live under the workspace slug, unknown before sign-up. */
-  signupUrl: string;
+  /** The console opens it in the last workspace, after sign-in (sign-up linked there). */
+  apiKeysUrl: string;
 }
 
 /** Gladia Connect regions: an account, its keys and history belong to one. */
@@ -16,13 +16,13 @@ export const CONNECT_REGIONS: readonly ConnectRegion[] = [
     id: "eu",
     label: "Europe",
     apiBaseUrl: "https://eu.api.gladia.io",
-    signupUrl: "https://eu.app.gladia.io/signup",
+    apiKeysUrl: "https://eu.app.gladia.io/api-keys",
   },
   {
     id: "us",
     label: "United States",
     apiBaseUrl: "https://us.api.gladia.io",
-    signupUrl: "https://us.app.gladia.io/signup",
+    apiKeysUrl: "https://us.app.gladia.io/api-keys",
   },
 ];
 
