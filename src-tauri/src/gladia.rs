@@ -1325,6 +1325,15 @@ mod tests {
         assert_eq!(regional.live_url(), "https://eu1.api.gladia.io/v2/live");
     }
 
+    #[test]
+    fn api_endpoint_sends_no_region_to_gladia_connect() {
+        for base_url in ["https://eu.api.gladia.io", "https://us.api.gladia.io"] {
+            let connect = ApiEndpoint::new(base_url.to_string(), "eu-west");
+            assert_eq!(connect.region, None);
+            assert_eq!(connect.live_url(), format!("{base_url}/v2/live"));
+        }
+    }
+
     fn config_with_vocabulary(endpoint: ApiEndpoint) -> GladiaConfig {
         GladiaConfig {
             languages: vec!["en".to_string(), "fr".to_string()],

@@ -18,7 +18,9 @@ pub const DEFAULT_ENDPOINTING: f64 = 0.1;
 /// Default activation mode used when the field is absent.
 pub const DEFAULT_ACTIVATION_MODE: &str = "push-to-talk";
 
-/// Production Gladia API base URL, used unless a custom one is configured.
+/// Gladia Classic API base URL, used when no API base URL is configured:
+/// installs set up before Gladia Connect keep it. Onboarding saves the
+/// chosen Gladia Connect address explicitly.
 pub const DEFAULT_API_BASE_URL: &str = "https://api.gladia.io";
 
 fn default_hotkey() -> String {
@@ -64,8 +66,9 @@ struct Config {
     /// The app version that last ran. Used to seed vocabulary on upgrade and for logging.
     #[serde(skip_serializing_if = "Option::is_none")]
     installed_version: Option<String>,
-    /// Custom Gladia API base URL (normalized, no trailing slash), set from
-    /// the developer settings. Absent means `DEFAULT_API_BASE_URL`.
+    /// Gladia API base URL (normalized, no trailing slash): the Gladia
+    /// Connect address chosen at onboarding, or one set from the developer
+    /// settings. Absent means `DEFAULT_API_BASE_URL`.
     #[serde(skip_serializing_if = "Option::is_none")]
     api_base_url: Option<String>,
     /// Live model chosen per API base URL (effective URL → model code name):
@@ -329,6 +332,16 @@ pub fn live_model() -> Result<Option<String>, String> {
     read_config(Config::live_model)
 }
 
+/// The API base URL to check a key against: `requested` when given
+/// (onboarding checks the address it is about to save), the effective one
+/// otherwise.
+pub fn api_base_url_or_configured(requested: Option<&str>) -> Result<String, String> {
+    match normalize_api_base_url(requested.unwrap_or(""))? {
+        Some(url) => Ok(url),
+        None => api_base_url(),
+    }
+}
+
 /// Validate and normalize a user-supplied API base URL. Blank input means
 /// "use the default" and yields `None`. Plain `http` is accepted so a local
 /// API can be targeted during development.
@@ -429,16 +442,31 @@ pub fn set_cleanup_generation(generation: u32) -> Result<(), String> {
 // These own their persistence logic directly (no internal wrapper indirection),
 // mirroring the command style in `vocabulary.rs`.
 
+/// Save the API key and, when given, the API base URL it was checked
+/// against, in one write. Without an address the configured one is kept.
 #[tauri::command]
-pub async fn save_api_key(api_key: String) -> Result<(), String> {
-    let result = with_config(|config| {
-        config.api_key = Some(api_key);
-    });
+pub async fn save_api_key(api_key: String, api_base_url: Option<String>) -> Result<(), String> {
+    let api_base_url = normalize_api_base_url(api_base_url.as_deref().unwrap_or(""))?;
+    let _guard = config_mutex().lock().unwrap();
+    let result = save_api_key_at(&get_config_path(), api_key, api_base_url);
     match &result {
         Ok(()) => log::info!("[config] API key save succeeded (present=true)"),
         Err(error) => log::error!("[config] API key save failed: {error}"),
     }
     result
+}
+
+fn save_api_key_at(
+    path: &Path,
+    api_key: String,
+    api_base_url: Option<String>,
+) -> Result<(), String> {
+    with_config_at(path, |config| {
+        config.api_key = Some(api_key);
+        if api_base_url.is_some() {
+            config.api_base_url = api_base_url;
+        }
+    })
 }
 
 #[tauri::command]
@@ -707,7 +735,12 @@ pub async fn get_live_model() -> Result<Option<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    /// Tests run in parallel and the clock can return the same value to two
+    /// of them: the counter keeps each test's directory its own.
+    static NEXT_TEST_DIR: AtomicU64 = AtomicU64::new(0);
 
     struct TestConfigDir(PathBuf);
 
@@ -718,8 +751,9 @@ mod tests {
                 .unwrap()
                 .as_nanos();
             let path = std::env::temp_dir().join(format!(
-                "gladiaflow-config-test-{}-{unique}",
-                std::process::id()
+                "gladiaflow-config-test-{}-{unique}-{}",
+                std::process::id(),
+                NEXT_TEST_DIR.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir_all(&path).unwrap();
             Self(path)
@@ -1085,5 +1119,67 @@ mod tests {
         let saved = save_api_base_url_at(&path, None).unwrap();
         assert_eq!(saved.api_base_url, None);
         assert_eq!(saved.effective_api_base_url, DEFAULT_API_BASE_URL);
+    }
+
+    #[test]
+    fn existing_config_without_api_base_url_keeps_gladia_classic() {
+        let dir = TestConfigDir::new();
+        let path = dir.config_path();
+        fs::write(&path, r#"{"api_key":"classic-key","hotkey":"Fn"}"#).unwrap();
+
+        let loaded = load_config_from_path(&path).unwrap();
+        assert_eq!(loaded.api_base_url, None);
+        assert_eq!(loaded.effective_api_base_url(), "https://api.gladia.io");
+
+        with_config_at(&path, |config| {
+            config.hotkey = Some("CmdRight".to_string());
+        })
+        .unwrap();
+        let on_disk = fs::read_to_string(&path).unwrap();
+        assert!(!on_disk.contains("api_base_url"), "{on_disk}");
+    }
+
+    #[test]
+    fn onboarding_saves_the_key_with_the_chosen_connect_address() {
+        for address in ["https://eu.api.gladia.io", "https://us.api.gladia.io"] {
+            let dir = TestConfigDir::new();
+            let path = dir.config_path();
+
+            let api_base_url = normalize_api_base_url(address).unwrap();
+            save_api_key_at(&path, "workspace_live_sk_key".to_string(), api_base_url).unwrap();
+
+            let loaded = load_config_from_path(&path).unwrap();
+            assert_eq!(loaded.api_key.as_deref(), Some("workspace_live_sk_key"));
+            assert_eq!(loaded.api_base_url.as_deref(), Some(address));
+            assert_eq!(loaded.effective_api_base_url(), address);
+        }
+    }
+
+    #[test]
+    fn saving_a_key_without_an_address_keeps_the_configured_one() {
+        let dir = TestConfigDir::new();
+        let path = dir.config_path();
+        save_api_key_at(&path, "classic-key".to_string(), None).unwrap();
+        let loaded = load_config_from_path(&path).unwrap();
+        assert_eq!(loaded.api_base_url, None);
+        assert_eq!(loaded.effective_api_base_url(), DEFAULT_API_BASE_URL);
+
+        save_api_base_url_at(&path, Some("http://localhost:8080".to_string())).unwrap();
+        save_api_key_at(&path, "new-key".to_string(), None).unwrap();
+        let loaded = load_config_from_path(&path).unwrap();
+        assert_eq!(loaded.api_key.as_deref(), Some("new-key"));
+        assert_eq!(
+            loaded.api_base_url.as_deref(),
+            Some("http://localhost:8080")
+        );
+    }
+
+    #[test]
+    fn requested_api_base_url_is_normalized_for_the_key_check() {
+        assert_eq!(
+            api_base_url_or_configured(Some("https://us.api.gladia.io/")).unwrap(),
+            "https://us.api.gladia.io"
+        );
+        assert!(api_base_url_or_configured(Some("us.api.gladia.io")).is_err());
     }
 }

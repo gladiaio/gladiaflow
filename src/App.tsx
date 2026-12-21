@@ -51,6 +51,7 @@ import {
   updateHoldModeWarningStreak,
 } from "./lib/holdModeWarning";
 import { loadSavedApiKey, resetCorruptedConfig } from "./lib/configLoad";
+import { verifyAndSaveApiKey } from "./lib/connect";
 import { resolveHotkeyPress } from "./lib/dictationHotkey";
 import { liveTypingWaitsForRelease } from "./lib/liveTyping";
 import { SidebarNav, type NavScreen } from "./components/SidebarNav";
@@ -1328,7 +1329,8 @@ export default function App() {
     setApiKeyError(null);
   };
 
-  const handleSaveApiKey = async () => {
+  /** `apiBaseUrl`: the address to check and save with the key; `null` keeps the configured one. */
+  const handleSaveApiKey = async (apiBaseUrl: string | null = null) => {
     if (isTestingApiKey || !apiKey.trim()) return;
 
     if (isApiKeyLocked) {
@@ -1351,21 +1353,23 @@ export default function App() {
     });
 
     try {
-      const connectionOk = await invoke<boolean>("test_gladia_connection", {
-        apiKey: trimmedApiKey,
-      });
-      if (!connectionOk) {
-        const customUrl = apiBaseUrlSettings?.apiBaseUrl;
+      const saved = await verifyAndSaveApiKey(trimmedApiKey, apiBaseUrl);
+      if (!saved) {
+        const checkedUrl = apiBaseUrl ?? apiBaseUrlSettings?.apiBaseUrl;
         setApiKeyError(
-          customUrl
-            ? `Invalid API key for ${customUrl}.`
+          checkedUrl
+            ? `Invalid API key for ${checkedUrl}.`
             : "Invalid API key. Please check and retry.",
         );
         setStatus({ phase: "idle", title: "Ready", detail: "" });
         return;
       }
 
-      await invoke("save_api_key", { apiKey: trimmedApiKey });
+      if (apiBaseUrl !== null) {
+        invoke<ApiBaseUrlSettings>("get_api_base_url_settings")
+          .then(setApiBaseUrlSettings)
+          .catch(console.error);
+      }
       setApiKey(trimmedApiKey);
       setIsApiKeyLocked(true);
       setHasSavedApiKey(true);
@@ -2073,7 +2077,7 @@ export default function App() {
               isTestingApiKey={isTestingApiKey}
               onChangeApiKey={handleChangeApiKey}
               apiKeyError={apiKeyError}
-              onSaveApiKey={handleSaveApiKey}
+              onSaveApiKey={() => handleSaveApiKey()}
               permissions={permissions}
               isMac={isMac}
               onRecheck={checkAllPermissions}

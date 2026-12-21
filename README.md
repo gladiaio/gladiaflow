@@ -22,7 +22,7 @@ GladiaFlow is an open-source desktop app that turns speech into text wherever yo
 
 > [!NOTE]
 >
-> GladiaFlow currently supports macOS and Windows. A [Gladia API key](https://app.gladia.io/) is required.
+> GladiaFlow currently supports macOS and Windows. A [Gladia API key](https://eu.app.gladia.io/signup) is required.
 
 ## Why GladiaFlow?
 
@@ -38,7 +38,7 @@ GladiaFlow is an open-source desktop app that turns speech into text wherever yo
 
 Download the latest installer from [GitHub Releases](https://github.com/gladiaio/gladiaflow/releases), then:
 
-1. Launch GladiaFlow and enter your [Gladia API key](https://app.gladia.io/).
+1. Launch GladiaFlow, choose your region (Europe or United States) and enter your [Gladia Connect API key](https://eu.app.gladia.io/signup) from that region.
 2. Grant microphone access. On macOS, also grant Accessibility access so GladiaFlow can paste into other apps.
 3. Focus any text field and use the activation shortcut:
    - **macOS:** hold <kbd>Fn</kbd> / <kbd>Globe</kbd>
@@ -56,7 +56,7 @@ Turn on **Live typing** in **Transcription settings** to see partials words appe
 - [Node.js](https://nodejs.org/) 20.19 or newer
 - [Rust](https://www.rust-lang.org/tools/install) stable
 - The [Tauri 2 system dependencies](https://v2.tauri.app/start/prerequisites/) for your platform
-- A [Gladia API key](https://app.gladia.io/) for end-to-end transcription testing
+- A [Gladia Connect API key](https://eu.app.gladia.io/signup) for end-to-end transcription testing
 
 Windows development also requires the Microsoft C++ Build Tools and WebView2. WebView2 is already included with current Windows 10 and Windows 11 installations.
 
